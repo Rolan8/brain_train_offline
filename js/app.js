@@ -378,7 +378,7 @@ function renderTask(task) {
     : `Задача ${current}`;
 
   const hintHtml = task.questionHint
-    ? `<p class="sub" style="text-align:center;margin:0 0 10px">${task.questionHint}</p>`
+    ? `<p class="sub" style="text-align:center;margin:100px 0 10px">${task.questionHint}</p>`
     : '';
 
   const qColor = task.questionColor ? ` style="color:${task.questionColor}"` : '';
@@ -484,7 +484,7 @@ function renderSchulteTask(task) {
     </div>
     ${isTimed ? `<div class="progress"><div style="width:${progress}%"></div></div>` : ''}
     ${isTimed ? `<div class="timer">⏱ <span id="time">${task.timeOverride || TIME_PER_TASK}</span>с</div>` : ''}
-    <p class="sub" style="text-align:center;margin:0 0 10px">${task.question}</p>
+    <p class="sub" style="text-align:center;margin:100px 0 10px">${task.question}</p>
     <div class="schulte-status">
       <span>Следующее: <b id="schulteNext">1</b></span>
       <span>Найдено: <b id="schulteFound">0</b> / ${TOTAL}</span>
