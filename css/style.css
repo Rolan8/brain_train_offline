@@ -50,21 +50,37 @@
 /* ============================================================
    BASE
    ============================================================ */
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
 body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", sans-serif;
+  background: #080a16;
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.4;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Фоновые градиенты вынесены в ::before — не пересчитываются при скролле */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(ellipse 80% 60% at 15% 0%, rgba(124, 108, 255, 0.22), transparent 55%),
     radial-gradient(ellipse 70% 50% at 85% 10%, rgba(92, 225, 230, 0.14), transparent 55%),
     radial-gradient(ellipse 60% 50% at 50% 100%, rgba(255, 122, 198, 0.12), transparent 60%),
     radial-gradient(ellipse 80% 60% at 0% 100%, rgba(124, 108, 255, 0.10), transparent 60%),
     linear-gradient(180deg, #080a16 0%, var(--bg) 100%);
-  background-attachment: fixed;
-  color: var(--text);
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  line-height: 1.4;
 }
 
 .app {
@@ -123,21 +139,15 @@ body {
   text-align: center;
   font-size: 12px;
   min-height: 20px;
-  
-  /* Изменено: 10px auto 12px центрирует блок по горизонтали */
-  margin: 10px auto 12px; 
-  
+  margin: 10px auto 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ok);
-  
-  /* Изменено: flex + fit-content вместо inline-block */
   display: flex;
   align-items: center;
   justify-content: center;
   width: fit-content;
-  
   padding: 6px 14px;
   background: rgba(62, 232, 168, 0.08);
   border: 1px solid rgba(62, 232, 168, 0.22);
@@ -152,8 +162,6 @@ body {
 
 .btn-info {
   background: var(--card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -168,6 +176,7 @@ body {
   justify-content: center;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   line-height: 1;
+  will-change: transform;
 }
 .btn-info:hover {
   color: var(--accent);
@@ -205,8 +214,6 @@ h1 {
 
 .card {
   background: var(--card);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 20px;
@@ -214,10 +221,12 @@ h1 {
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   overflow: hidden;
+  transform: translateZ(0);
+  will-change: transform;
 }
 .card:hover {
   border-color: var(--border-hover);
-  transform: translateY(-2px);
+  transform: translateY(-2px) translateZ(0);
   box-shadow: var(--shadow-glow), var(--shadow);
   background: var(--card-elevated);
 }
@@ -279,18 +288,18 @@ h1 {
   width: 100%;
   box-shadow: 0 8px 24px -10px rgba(124, 108, 255, 0.7);
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  transform: translateZ(0);
 }
 .btn:hover {
   background-position: 100% 50%;
   box-shadow: 0 12px 32px -8px rgba(124, 108, 255, 0.9);
-  transform: translateY(-1px);
+  transform: translateY(-1px) translateZ(0);
 }
 .btn:active { transform: scale(0.97) translateY(0); }
 
 .btn.ghost {
   background: var(--card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   color: var(--text);
   border: 1px solid var(--border-strong);
   box-shadow: none;
@@ -311,8 +320,6 @@ h1 {
   background:
     linear-gradient(135deg, rgba(124, 108, 255, 0.12), rgba(92, 225, 230, 0.06)),
     var(--card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   margin-bottom: 20px;
@@ -324,8 +331,6 @@ h1 {
 
 .option {
   background: var(--card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
   border-radius: var(--r);
   padding: 18px;
@@ -337,11 +342,12 @@ h1 {
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   animation: optionIn 0.35s ease backwards;
   animation-delay: calc(var(--i, 0) * 55ms);
+  transform: translateZ(0);
 }
 .option:hover {
   border-color: var(--border-hover);
   background: var(--card-elevated);
-  transform: translateX(4px);
+  transform: translateX(4px) translateZ(0);
 }
 .option.correct {
   border-color: var(--ok);
@@ -363,8 +369,6 @@ h1 {
 .input-row input {
   flex: 1;
   background: var(--card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
   border-radius: var(--r);
   padding: 18px;
@@ -484,8 +488,6 @@ h1 {
 }
 .btn-back {
   background: var(--card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -494,6 +496,7 @@ h1 {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+  will-change: transform;
 }
 .btn-back:hover {
   color: var(--text);
@@ -506,8 +509,6 @@ h1 {
    ============================================================ */
 .memory-phase {
   background: var(--card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 26px 16px;
@@ -563,6 +564,7 @@ h1 {
   color: var(--text);
   animation: cellIn 0.35s ease backwards;
   animation-delay: calc(var(--i, 0) * 35ms);
+  transform: translateZ(0);
 }
 .memory-cell.empty {
   background: transparent;
@@ -588,8 +590,6 @@ h1 {
   text-align: center;
   padding: 26px 14px;
   background: var(--card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   margin-bottom: 16px;
@@ -612,8 +612,6 @@ h1 {
   justify-content: center;
   font-size: 34px;
   background: var(--card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   cursor: pointer;
@@ -621,10 +619,12 @@ h1 {
   transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   line-height: 1;
   color: var(--text);
+  transform: translateZ(0);
+  will-change: transform;
 }
 .click-cell:hover {
   filter: brightness(1.25);
-  transform: scale(1.06);
+  transform: scale(1.06) translateZ(0);
   border-color: var(--border-hover);
 }
 .click-cell.correct {
@@ -667,6 +667,7 @@ h1 {
   text-transform: uppercase;
   color: var(--text);
   transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateZ(0);
 }
 .wordle-cell.filled { animation: cellPop 0.18s ease; }
 .wordle-cell.correct,
@@ -748,8 +749,6 @@ h1 {
   border-radius: 12px;
   overflow: hidden;
   background: var(--card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   box-shadow: var(--shadow);
 }
 .mg-row-head {
@@ -810,6 +809,8 @@ h1 {
   transition: background-color 0.12s, color 0.12s, transform 0.1s;
   animation: mgCellIn 0.3s ease backwards;
   animation-delay: calc(var(--i, 0) * 18ms);
+  transform: translateZ(0);
+  will-change: transform;
 }
 .mg-cell:hover:not(:disabled):not(.selected):not(.locked) {
   background: #1e2545;
@@ -893,8 +894,6 @@ h1 {
   position: fixed;
   inset: 0;
   background: rgba(6, 8, 15, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -910,8 +909,6 @@ h1 {
     rgba(28, 34, 60, 0.96) 0%,
     rgba(16, 20, 38, 0.98) 100%
   );
-  backdrop-filter: blur(40px) saturate(150%);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xl);
   padding: 26px 26px 20px;
@@ -995,8 +992,6 @@ h1 {
   font-weight: 700;
   font-family: inherit;
   background: var(--card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--r);
@@ -1006,10 +1001,12 @@ h1 {
   transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   animation: schulteIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--i, 0) * 22ms);
+  transform: translateZ(0);
+  will-change: transform;
 }
 .schulte-cell:hover:not(:disabled) {
   border-color: var(--border-hover);
-  transform: scale(1.04);
+  transform: scale(1.04) translateZ(0);
   box-shadow: 0 0 24px -8px var(--accent-glow);
 }
 .schulte-cell.found {
@@ -1018,7 +1015,6 @@ h1 {
   border-color: transparent;
   cursor: default;
   box-shadow: 0 0 24px -6px rgba(52, 211, 153, 0.6);
-  animation: schulteFound 0.5s ease forwards;
 }
 .schulte-cell.wrong {
   background: linear-gradient(135deg, #ff6b8a, #ef4444);
@@ -1241,11 +1237,6 @@ body.in-game .app { padding-top: 28px; }
 @keyframes schulteIn {
   from { opacity: 0; transform: scale(0.5) rotate(-6deg); }
   to   { opacity: 1; transform: scale(1)   rotate(0); }
-}
-@keyframes schulteFound {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.16); }
-  100% { transform: scale(1); }
 }
 @keyframes clickCorrect {
   0%   { transform: scale(1); }
