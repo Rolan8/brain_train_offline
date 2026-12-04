@@ -744,7 +744,7 @@ h1 {
    ============================================================ */
 .mg-table {
   max-width: 460px;
-  margin: 90px auto 18px;
+  margin: 80px auto 18px;
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   overflow: hidden;
@@ -1341,5 +1341,179 @@ body.flash-err::before {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* ============================================================
+   WORDLE NOTICE (сообщение о словаре)
+   ============================================================ */
+.wordle-notice {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--err);
+  min-height: 18px;
+  margin: 8px auto 10px;
+  letter-spacing: 0.02em;
+  padding: 0 8px;
+  animation: fbIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wordle-notice:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+@media (max-width: 420px) {
+  .wordle-notice {
+    font-size: 12px;
+    margin: 6px auto 8px;
+  }
+}
+
+/* ============================================================
+   WORDLE NOTICE (сообщение о словаре рядом с очками)
+   ============================================================ */
+.wordle-notice {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--err);
+  min-height: 18px;
+  margin: 8px auto 10px;
+  letter-spacing: 0.02em;
+  padding: 0 8px;
+  animation: fbIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wordle-notice:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+@media (max-width: 420px) {
+  .wordle-notice {
+    font-size: 12px;
+    margin: 6px auto 8px;
+  }
+}
+
+/* ============================================================
+   MINESWEEPER (Сапёр)
+   ============================================================ */
+.mine-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 80px 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+.mine-status b {
+  color: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mine-mode-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.mine-mode-btn.active {
+  background: var(--err);
+  color: #fff;
+  border-color: var(--err);
+}
+
+.mine-grid {
+  display: grid;
+  gap: 4px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+
+.mine-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.1s, background 0.2s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mine-cell:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.mine-cell.revealed {
+  background: var(--bg-2);
+  border-color: var(--border-strong);
+  cursor: default;
+}
+
+.mine-cell.flagged {
+  background: var(--card-elevated);
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.mine-cell.mine {
+  background: var(--err);
+  color: #fff;
+  border-color: var(--err);
+}
+
+.mine-cell.boom {
+  background: var(--err);
+  color: #fff;
+  border-color: #fff;
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Цвета цифр как в классическом сапёре */
+.mine-cell.adj-1 { color: #3b82f6; }
+.mine-cell.adj-2 { color: #22c55e; }
+.mine-cell.adj-3 { color: #ef4444; }
+.mine-cell.adj-4 { color: #8b5cf6; }
+.mine-cell.adj-5 { color: #f97316; }
+.mine-cell.adj-6 { color: #06b6d4; }
+.mine-cell.adj-7 { color: #111827; }
+.mine-cell.adj-8 { color: #6b7280; }
+
+@media (max-width: 420px) {
+  .mine-grid {
+    gap: 3px;
+    padding: 6px;
+  }
+  .mine-cell {
+    font-size: 14px;
+    border-radius: 4px;
+  }
+  .mine-status {
+    gap: 10px;
+    font-size: 13px;
   }
 }

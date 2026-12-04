@@ -14,6 +14,7 @@ const CATEGORIES = [
   { id: 'wordle',        name: 'Слова',         icon: '🔤', endlessOnly: true },
   { id: 'memory',        name: 'Память',        icon: '🧠' },
   { id: 'schulte',       name: 'Шульте',        icon: '🔢' },
+  { id: 'minesweeper',   name: 'Сапёр',         icon: '💣' }, // <-- Добавлено
   { id: 'concentration', name: 'Концентрация',  icon: '🎯' },
   { id: 'arithmetic',    name: 'Арифметика',    icon: '➗' },
   { id: 'logic',         name: 'Логика',        icon: '🧩' },
@@ -54,6 +55,10 @@ const HINTS = {
       не отключены — их всё равно можно нажимать. Серый цвет лишь напоминает,
       что буква уже была проверена.</p>
     `
+  },
+    minesweeper: { // <-- Добавлено
+    title: 'Как играть в Сапёр',
+    message: `<p>Найдите все мины на поле, не подорвавшись.</p><p style="margin-top:10px">Нажмите на клетку, чтобы открыть её. Цифра покажет, сколько мин вокруг.</p><p style="margin-top:10px">Удерживайте палец (или правый клик), чтобы поставить флажок 🚩 на предполагаемую мину.</p><p style="margin-top:10px"><b>Цель:</b> открыть все безопасные клетки.</p>`
   }
 };
 
@@ -138,8 +143,9 @@ const normalizeWord = (s) => String(s).toUpperCase().replace(/Ё/g, 'Е');
 // ★ Сколько задач в текущей сессии
 function getTaskTotal() {
   if (state.mode !== 'timed') return TASK_COUNT;
-  if (state.category === 'schulte')   return 3;
-  if (state.category === 'math_grid') return 3;
+  if (state.category === 'schulte')   return 1;
+  if (state.category === 'math_grid') return 1;
+  if (state.category === 'minesweeper') return 1;
   return TASK_COUNT;
 }
 
@@ -150,17 +156,24 @@ function getModeDesc(modeId, category, difficulty) {
   }
 
   if (category === 'schulte') {
-    const perTask = difficulty === 1 ? 30
-                  : difficulty === 2 ? 40
-                  : 60;
-    return `3 задачи · ${perTask} сек на каждую`;
+    const perTask = difficulty === 1 ? 40
+                  : difficulty === 2 ? 60
+                  : 90;
+    return `1 задачи · ${perTask} сек на каждую`;
   }
 
   if (category === 'math_grid') {
     const perTask = difficulty === 1 ? 120
                   : difficulty === 2 ? 180
                   : 240;
-    return `3 задачи · ${perTask} сек на каждую`;
+    return `1 задачи · ${perTask} сек на каждую`;
+  }
+
+    if (category === 'minesweeper') {
+    const perTask = difficulty === 1 ? 60
+                  : difficulty === 2 ? 120
+                  : 180;
+    return `1 задачи · ${perTask} сек на каждую`;
   }
 
   return `${TASK_COUNT} задач · ${TIME_PER_TASK} сек на каждую`;
@@ -365,6 +378,7 @@ function renderTask(task) {
   if (task.type === 'wordle')    return renderWordleTask(task);
   if (task.type === 'math_grid') return renderMathGridTask(task);
   if (task.type === 'schulte')   return renderSchulteTask(task);
+  if (task.type === 'minesweeper') return renderMinesweeperTask(task);
 
   state.locked = false;
 
@@ -956,6 +970,7 @@ function renderWordleTask(task) {
     <p class="sub" style="text-align:center">${task.question}</p>
     <div class="wordle-grid" id="wordleGrid"></div>
     <div class="stats" id="statsBar"></div>
+    <div class="wordle-notice" id="wordleNotice"></div>
     <div class="wordle-keyboard" id="wordleKeyboard"></div>
     <div class="feedback" id="feedback"></div>
   `;
@@ -978,6 +993,7 @@ function renderWordleTask(task) {
   const kbEl = document.getElementById('wordleKeyboard');
   const feedback = document.getElementById('feedback');
   const attemptsLeftEl = document.getElementById('attemptsLeft');
+  const noticeEl = document.getElementById('wordleNotice');
 
   const CELL_SIZE = 56;
   const CELL_GAP  = 6;
@@ -1038,17 +1054,21 @@ function renderWordleTask(task) {
   function handleLetter(letter) {
     if (finished || currentGuess.length >= LEN) return;
     currentGuess += letter;
+    noticeEl.textContent = '';
     updateCurrentRow();
   }
 
   function handleBackspace() {
     if (finished) return;
     currentGuess = currentGuess.slice(0, -1);
+    noticeEl.textContent = '';
     updateCurrentRow();
   }
 
   async function handleEnter() {
     if (finished) return;
+
+    noticeEl.textContent = '';
 
     if (currentGuess.length !== LEN) {
       feedback.className = 'feedback err';
@@ -1060,8 +1080,9 @@ function renderWordleTask(task) {
 
     const words = await loadWords();
     if (words.size > 0 && !words.has(guess)) {
-      feedback.className = 'feedback err';
-      feedback.textContent = `Слова «${currentGuess}» нет в словаре`;
+      feedback.className = 'feedback';
+      feedback.textContent = '';
+      noticeEl.textContent = `Слова «${currentGuess}» нет в словаре`;
       return;
     }
 
@@ -1178,6 +1199,264 @@ function renderWordleTask(task) {
   state._wordleKeyHandler = onKeyDown;
 
   setStats(`Очки: ${state.score} · Стрик: ${state.streak}`);
+}
+
+// ============================================================
+//  САПЁР (Minesweeper)
+// ============================================================
+function renderMinesweeperTask(task) {
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  stopTimer();
+  state.locked = false;
+
+  const isTimed = state.mode === 'timed';
+  const total = getTaskTotal();
+  const current = state.answered + 1;
+  const progress = isTimed ? (state.answered / total) * 100 : 0;
+  const counterText = isTimed ? `Задача ${current} из ${total}` : `Задача ${current}`;
+
+  const SIZE = task.size;
+  const MINES = task.mines;
+  const TOTAL_CELLS = SIZE * SIZE;
+  const SAFE_TOTAL = TOTAL_CELLS - MINES;
+
+  const cells = Array.from({ length: TOTAL_CELLS }, () => ({ mine: false, adj: 0, revealed: false, flagged: false }));
+  let minesPlaced = false;
+  let finished = false;
+  let flagMode = false;
+  let revealedCount = 0;
+  let flagsPlaced = 0;
+
+  screen.innerHTML = `
+    <div class="task-header">
+      <button class="btn-back" id="backBtn">← В меню</button>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="task-counter">${counterText}</span>
+        <button class="btn-info" id="infoBtn" title="Как играть">?</button>
+      </div>
+    </div>
+    ${isTimed ? `<div class="progress"><div style="width:${progress}%"></div></div>` : ''}
+    ${isTimed ? `<div class="timer">⏱ <span id="time">${task.timeOverride || TIME_PER_TASK}</span>с</div>` : ''}
+    <div class="mine-status">
+      <span>💣 Осталось: <b id="mineCount">${MINES}</b></span>
+      <button class="btn ghost mine-mode-btn" id="mineModeBtn" type="button">🚩 Флажок</button>
+      <span>Открыто: <b id="mineRevealed">0</b> / ${SAFE_TOTAL}</span>
+    </div>
+    <div class="mine-grid" id="mineGrid" style="grid-template-columns:repeat(${SIZE},1fr)"></div>
+    <div class="stats" id="statsBar"></div>
+    <div class="feedback" id="feedback"></div>
+  `;
+
+  document.getElementById('backBtn').onclick = exitToMenu;
+  document.getElementById('infoBtn').onclick = () => {
+    showInfo(HINTS.minesweeper);
+    localStorage.setItem('bt_hint_minesweeper_seen', '1');
+  };
+  if (!localStorage.getItem('bt_hint_minesweeper_seen')) {
+    setTimeout(() => {
+      showInfo(HINTS.minesweeper).then(() => { localStorage.setItem('bt_hint_minesweeper_seen', '1'); });
+    }, 400);
+  }
+
+  const gridEl = document.getElementById('mineGrid');
+  const mineCountEl = document.getElementById('mineCount');
+  const revealedEl = document.getElementById('mineRevealed');
+  const modeBtn = document.getElementById('mineModeBtn');
+  const feedback = document.getElementById('feedback');
+  const cellEls = [];
+
+  for (let i = 0; i < TOTAL_CELLS; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'mine-cell';
+    btn.type = 'button';
+    btn.dataset.index = i;
+
+    let pressTimer = null;
+    let longPressFired = false;
+
+    btn.addEventListener('touchstart', () => {
+      longPressFired = false;
+      pressTimer = setTimeout(() => { longPressFired = true; toggleFlag(i, btn); }, 450);
+    }, { passive: true });
+
+    btn.addEventListener('touchend', (e) => {
+      clearTimeout(pressTimer);
+      if (longPressFired) e.preventDefault();
+    }, { passive: false });
+
+    btn.addEventListener('touchmove', () => { clearTimeout(pressTimer); }, { passive: true });
+    btn.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFlag(i, btn); });
+
+    btn.onclick = () => {
+      if (longPressFired) { longPressFired = false; return; }
+      onCellClick(i, btn);
+    };
+
+    gridEl.appendChild(btn);
+    cellEls.push(btn);
+  }
+  stagger(gridEl, '.mine-cell');
+
+  modeBtn.onclick = () => {
+    flagMode = !flagMode;
+    modeBtn.textContent = flagMode ? '⛏ Открывать' : '🚩 Флажок';
+    modeBtn.classList.toggle('active', flagMode);
+  };
+
+  function getNeighbors(idx) {
+    const r = Math.floor(idx / SIZE);
+    const c = idx % SIZE;
+    const out = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) out.push(nr * SIZE + nc);
+      }
+    }
+    return out;
+  }
+
+  function placeMines(excludeIdx) {
+    const exclude = new Set([excludeIdx, ...getNeighbors(excludeIdx)]);
+    const pool = [];
+    for (let i = 0; i < TOTAL_CELLS; i++) {
+      if (!exclude.has(i)) pool.push(i);
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (let k = 0; k < MINES && k < pool.length; k++) {
+      cells[pool[k]].mine = true;
+    }
+    for (let i = 0; i < TOTAL_CELLS; i++) {
+      if (cells[i].mine) continue;
+      let adj = 0;
+      getNeighbors(i).forEach(n => { if (cells[n].mine) adj++; });
+      cells[i].adj = adj;
+    }
+    minesPlaced = true;
+  }
+
+  function reveal(idx) {
+    const cell = cells[idx];
+    if (cell.revealed || cell.flagged) return;
+    cell.revealed = true;
+    revealedCount++;
+    const el = cellEls[idx];
+    el.classList.add('revealed');
+    el.disabled = true;
+    if (cell.adj > 0) {
+      el.textContent = cell.adj;
+      el.classList.add(`adj-${cell.adj}`);
+    } else {
+      getNeighbors(idx).forEach(n => reveal(n));
+    }
+  }
+
+  function toggleFlag(idx, el) {
+    if (finished || state.locked) return;
+    const cell = cells[idx];
+    if (cell.revealed) return;
+    if (cell.flagged) {
+      cell.flagged = false;
+      flagsPlaced--;
+      el.classList.remove('flagged');
+      el.textContent = '';
+    } else {
+      if (flagsPlaced >= MINES) return;
+      cell.flagged = true;
+      flagsPlaced++;
+      el.classList.add('flagged');
+      el.textContent = '🚩';
+    }
+    mineCountEl.textContent = MINES - flagsPlaced;
+  }
+
+  function onCellClick(idx, el) {
+    if (finished || state.locked) return;
+    const cell = cells[idx];
+    if (cell.revealed) return;
+
+    if (flagMode) { toggleFlag(idx, el); return; }
+    if (cell.flagged) return;
+
+    if (!minesPlaced) placeMines(idx);
+
+    if (cells[idx].mine) {
+      finished = true;
+      state.locked = true;
+      stopTimer();
+      cells.forEach((c, i) => {
+        if (c.mine) {
+          cellEls[i].classList.add('revealed', 'mine');
+          cellEls[i].textContent = '💣';
+        }
+      });
+      cellEls[idx].classList.add('boom');
+      feedback.className = 'feedback err';
+      feedback.textContent = '💥 Взрыв! Попробуйте ещё раз';
+      state.answered++;
+      state.streak = 0;
+      flashScreen('err');
+      setStats(`Очки: ${state.score} · Стрик: ${state.streak}`);
+      showNextButton();
+      return;
+    }
+
+    reveal(idx);
+    revealedEl.textContent = revealedCount;
+
+    if (revealedCount === SAFE_TOTAL) {
+      finished = true;
+      state.locked = true;
+      stopTimer();
+      cells.forEach((c, i) => {
+        if (c.mine && !cellEls[i].classList.contains('flagged')) {
+          cellEls[i].classList.add('flagged');
+          cellEls[i].textContent = '🚩';
+        }
+      });
+      mineCountEl.textContent = 0;
+      state.answered++;
+      state.correct++;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      
+      let points = 20 * task.difficulty;
+      if (isTimed) points += Math.floor(state.timeLeft / 2);
+      state.score += points;
+      
+      feedback.className = 'feedback ok';
+      feedback.textContent = `🎉 Победа! +${points} очков`;
+      flashScreen('ok');
+      setStats(`Очки: ${state.score} · Стрик: ${state.streak}`);
+      showNextButton();
+    }
+  }
+
+  if (isTimed) {
+    task._onTimeout = () => {
+      if (finished) return;
+      finished = true;
+      cells.forEach((c, i) => {
+        if (c.mine) {
+          cellEls[i].classList.add('revealed', 'mine');
+          cellEls[i].textContent = '💣';
+        }
+      });
+      feedback.className = 'feedback err';
+      feedback.textContent = '⏱ Время вышло!';
+      state.answered++;
+      state.streak = 0;
+      setStats(`Очки: ${state.score} · Стрик: ${state.streak}`);
+      showNextButton();
+    };
+  }
+
+  setStats(`Очки: ${state.score} · Стрик: ${state.streak}`);
+  if (isTimed) startTimer();
 }
 
 // ---------- Таймер ----------

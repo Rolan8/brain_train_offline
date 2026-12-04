@@ -562,11 +562,11 @@ function genSchulteTable(difficulty) {
   // Размер сетки и время зависят от сложности
   let size, timeOverride;
   if (difficulty === 1) {
-    size = 4; timeOverride = 30;   // Легко: 4×4 = 16 чисел, 30 сек
+    size = 5; timeOverride = 40;   // Легко: 4×4 = 16 чисел, 30 сек
   } else if (difficulty === 2) {
-    size = 5; timeOverride = 40;   // Средне: 5×5 = 25 чисел, 45 сек
+    size = 6; timeOverride = 60;   // Средне: 5×5 = 25 чисел, 45 сек
   } else {
-    size = 6; timeOverride = 60;   // Сложно: 6×6 = 36 чисел, 60 сек
+    size = 7; timeOverride = 90;   // Сложно: 6×6 = 36 чисел, 60 сек
   }
 
   const total = size * size;
@@ -595,6 +595,32 @@ function pickConcentration(difficulty) {
 }
 
 // ============================================================
+//  САПЁР (Minesweeper)
+// ============================================================
+function genMinesweeper(difficulty) {
+  let size, mines, timeOverride;
+  if (difficulty === 1) {
+    size = 8; mines = 10; timeOverride = 60;
+  } else if (difficulty === 2) {
+    size = 10; mines = 20; timeOverride = 120;
+  } else {
+    size = 12; mines = 35; timeOverride = 180;
+  }
+  
+  return {
+    id: uid('minesweeper'),
+    category: 'minesweeper',
+    difficulty,
+    type: 'minesweeper',
+    size,
+    mines,
+    timeOverride,
+    question: `Найдите все ${mines} мин на поле ${size}×${size}`,
+    explanation: 'Откройте все безопасные клетки, не подорвавшись на мине.'
+  };
+}
+
+// ============================================================
 //  РЕЕСТР
 // ============================================================
 const GENERATORS = {
@@ -603,6 +629,7 @@ const GENERATORS = {
   memory:        pickMemory,
   concentration: pickConcentration,
   schulte:       genSchulteTable,
+  minesweeper:   genMinesweeper, 
   arithmetic:    genArithmetic,
   logic:         pickLogic,
   sequence:      genSequence
@@ -614,6 +641,7 @@ const CATEGORY_NAMES = {
   memory:        'Память',
   concentration: 'Концентрация',
   schulte:       'Шульте',
+  minesweeper:   'Сапёр', // <-
   arithmetic:    'Арифметика',
   logic:         'Логика',
   sequence:      'Ряды'
